@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>SkyFA - Cache Chat</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;500;700&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    width: 100%; height: 100%;
+    background: transparent;
+    overflow: hidden;
+  }
+
+  /* ── Dimensions du panneau ── */
+  :root {
+    --w: 478px;
+    --h: 337px;
+    --cyan: #02d9f9;
+    --cyan-dim: rgba(2, 217, 249, 0.18);
+    --cyan-mid: rgba(2, 217, 249, 0.45);
+    --dark: #050e14;
+    --darker: #020810;
+  }
+
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--w);
+    height: var(--h);
+  }
+
+  .panel {
+    width: var(--w);
+    height: var(--h);
+    background: var(--darker);
+    position: relative;
+    overflow: hidden;
+    clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px));
+  }
+
+  /* Grille de fond */
+  .grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(2,217,249,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(2,217,249,0.04) 1px, transparent 1px);
+    background-size: 28px 28px;
+    animation: gridMove 12s linear infinite;
+  }
+
+  @keyframes gridMove {
+    0%   { background-position: 0 0; }
+    100% { background-position: 28px 28px; }
+  }
+
+  /* Scan line */
+  .scan {
+    position: absolute;
+    left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+    opacity: 0.4;
+    animation: scan 4s ease-in-out infinite;
+  }
+
+  @keyframes scan {
+    0%   { top: -2px; opacity: 0; }
+    10%  { opacity: 0.4; }
+    90%  { opacity: 0.4; }
+    100% { top: 100%; opacity: 0; }
+  }
+
+  /* Bordure brillante */
+  .border-glow {
+    position: absolute;
+    inset: 0;
+    clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px));
+    border: 1px solid var(--cyan-mid);
+    pointer-events: none;
+  }
+
+  /* Coin coupé déco */
+  .corner-tr {
+    position: absolute;
+    top: 0; right: 0;
+    width: 0; height: 0;
+    border-style: solid;
+    border-width: 0 21px 21px 0;
+    border-color: transparent var(--cyan) transparent transparent;
+    opacity: 0.7;
+  }
+  .corner-bl {
+    position: absolute;
+    bottom: 0; left: 0;
+    width: 0; height: 0;
+    border-style: solid;
+    border-width: 21px 0 0 21px;
+    border-color: transparent transparent transparent var(--cyan);
+    opacity: 0.7;
+  }
+
+  /* Lueurs d'ambiance */
+  .glow-top {
+    position: absolute;
+    top: -60px; left: 50%;
+    transform: translateX(-50%);
+    width: 260px; height: 120px;
+    background: radial-gradient(ellipse, rgba(2,217,249,0.12) 0%, transparent 70%);
+  }
+  .glow-bottom {
+    position: absolute;
+    bottom: -60px; left: 50%;
+    transform: translateX(-50%);
+    width: 200px; height: 100px;
+    background: radial-gradient(ellipse, rgba(2,217,249,0.08) 0%, transparent 70%);
+  }
+
+  /* Contenu centré */
+  .content {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    gap: 0;
+    padding: 30px;
+  }
+
+  /* Logo SVG hexagone */
+  .hex-logo {
+    width: 100px;
+    height: 100px;
+    margin-bottom: 20px;
+    animation: logoPulse 3s ease-in-out infinite;
+    filter: drop-shadow(0 0 10px rgba(2,217,249,0.5));
+  }
+
+  @keyframes logoPulse {
+    0%, 100% { filter: drop-shadow(0 0 8px rgba(2,217,249,0.4)); }
+    50%       { filter: drop-shadow(0 0 20px rgba(2,217,249,0.9)); }
+  }
+
+  /* Nom du serveur */
+  .server-name {
+    font-family: 'Orbitron', monospace;
+    font-size: 52px;
+    font-weight: 900;
+    color: var(--cyan);
+    letter-spacing: 0.14em;
+    text-shadow: 0 0 20px rgba(2,217,249,0.7), 0 0 40px rgba(2,217,249,0.3);
+    animation: textFlicker 6s ease-in-out infinite;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  @keyframes textFlicker {
+    0%, 95%, 100% { opacity: 1; }
+    96%            { opacity: 0.85; }
+    97%            { opacity: 1; }
+    98%            { opacity: 0.9; }
+  }
+
+  /* Sous-titre */
+  .subtitle {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    color: rgba(2,217,249,0.55);
+    letter-spacing: 0.38em;
+    text-transform: uppercase;
+    margin-bottom: 28px;
+  }
+
+  /* Séparateur */
+  .divider {
+    width: 180px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+    margin-bottom: 28px;
+    opacity: 0.5;
+  }
+
+  /* Badges infos */
+  .badges {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-bottom: 28px;
+  }
+
+  .badge {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--cyan);
+    border: 1px solid rgba(2,217,249,0.35);
+    background: rgba(2,217,249,0.06);
+    padding: 4px 10px;
+    clip-path: polygon(6px 0%, 100% 0%, calc(100% - 6px) 100%, 0% 100%);
+  }
+
+  /* Barre de statut animée */
+  .status-bar {
+    width: 100%;
+    height: 2px;
+    background: rgba(2,217,249,0.1);
+    border-radius: 1px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+
+  .status-fill {
+    height: 100%;
+    width: 60%;
+    background: linear-gradient(90deg, transparent, var(--cyan), rgba(2,217,249,0.3));
+    animation: statusAnim 3s ease-in-out infinite;
+  }
+
+  @keyframes statusAnim {
+    0%   { transform: translateX(-100%); }
+    100% { transform: translateX(200%); }
+  }
+
+  /* Texte bas */
+  .footer-text {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 11px;
+    font-weight: 300;
+    color: rgba(2,217,249,0.3);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    text-align: center;
+  }
+
+  /* Points clignotants déco */
+  .dots {
+    display: flex;
+    gap: 6px;
+    margin-top: 20px;
+  }
+
+  .dot {
+    width: 4px; height: 4px;
+    border-radius: 50%;
+    background: var(--cyan);
+    opacity: 0.4;
+  }
+  .dot:nth-child(1) { animation: blink 1.4s 0.0s infinite; }
+  .dot:nth-child(2) { animation: blink 1.4s 0.2s infinite; }
+  .dot:nth-child(3) { animation: blink 1.4s 0.4s infinite; }
+  .dot:nth-child(4) { animation: blink 1.4s 0.6s infinite; }
+  .dot:nth-child(5) { animation: blink 1.4s 0.8s infinite; }
+
+  @keyframes blink {
+    0%, 100% { opacity: 0.15; }
+    50%       { opacity: 0.9; }
+  }
+</style>
+</head>
+<body>
+
+<div class="panel">
+  <div class="grid"></div>
+  <div class="scan"></div>
+  <div class="glow-top"></div>
+  <div class="glow-bottom"></div>
+  <div class="border-glow"></div>
+  <div class="corner-tr"></div>
+  <div class="corner-bl"></div>
+
+  <div class="content">
+
+    <!-- Logo hexagone SVG -->
+    <svg class="hex-logo" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+      <!-- Hexagone externe -->
+      <polygon points="50,4 93,27.5 93,72.5 50,96 7,72.5 7,27.5"
+        fill="none" stroke="#02d9f9" stroke-width="1.5" opacity="0.5"/>
+      <!-- Hexagone interne -->
+      <polygon points="50,14 83,32 83,68 50,86 17,68 17,32"
+        fill="rgba(2,217,249,0.06)" stroke="#02d9f9" stroke-width="1" opacity="0.7"/>
+      <!-- Lettres SF -->
+      <text x="50" y="56" text-anchor="middle"
+        font-family="Orbitron, monospace" font-size="24" font-weight="900"
+        fill="#02d9f9" opacity="0.95">SF</text>
+      <!-- Lignes déco -->
+      <line x1="26" y1="50" x2="34" y2="50" stroke="#02d9f9" stroke-width="1" opacity="0.4"/>
+      <line x1="66" y1="50" x2="74" y2="50" stroke="#02d9f9" stroke-width="1" opacity="0.4"/>
+    </svg>
+
+    <div class="server-name"></div>
+    <div class="subtitle"></div>
+
+    <div class="divider"></div>
+
+    <div class="badges">
+      <div class="badge"></div>
+      <div class="badge"></div>
+      <div class="badge"></div>
+    </div>
+
+    <div class="status-bar">
+      <div class="status-fill"></div>
+    </div>
+
+    <div class="footer-text">SkyFA</div>
+
+    <div class="dots">
+      <div class="dot"></div>
+      <div class="dot"></div>
+      <div class="dot"></div>
+      <div class="dot"></div>
+      <div class="dot"></div>
+    </div>
+
+  </div>
+</div>
+
+</body>
+</html>
